@@ -5,27 +5,26 @@ const client = new OpenAI({
 });
 
 export default async function handler(req, res) {
-  const msg = req.body?.Body || "";
-
-  console.log("📩 WA MASUK:", msg);
-
   try {
+    // Twilio biasanya kirim form-data, bukan JSON
+    let msg = "";
+
+    if (req.body) {
+      msg = req.body.Body || req.body.message || "";
+    }
+
+    console.log("📩 WA MASUK:", msg);
+
+    if (!msg) {
+      throw new Error("Message kosong");
+    }
+
     const completion = await client.chat.completions.create({
       model: "gpt-4o-mini",
       messages: [
         {
           role: "system",
-          content: `
-Kamu adalah customer service WhatsApp profesional.
-Jawab dengan:
-- sopan
-- singkat
-- jelas
-- emoji sedikit (elegan 💙)
-
-Jika ditanya harga, jelaskan dengan ramah.
-Jika ditanya bisnis, bantu seperti konsultan.
-          `
+          content: "Kamu CS WhatsApp profesional, jawab singkat & sopan 💙"
         },
         {
           role: "user",
@@ -44,12 +43,12 @@ Jika ditanya bisnis, bantu seperti konsultan.
     `);
 
   } catch (err) {
-    console.log(err);
+    console.log("❌ ERROR:", err.message);
 
     res.setHeader("Content-Type", "text/xml");
     res.status(200).send(`
       <Response>
-        <Message>Maaf, sistem sedang sibuk 😅</Message>
+        <Message>Maaf, sistem sedang gangguan koneksi 😅</Message>
       </Response>
     `);
   }
