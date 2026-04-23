@@ -1,7 +1,6 @@
-export default async function handler(req, res) {
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method tidak diizinkan" });
-  }
+export default function handler(req, res) {
+  res.status(200).json({ reply: "OK jalan" });
+}
 
   try {
     const { message } = req.body;
