@@ -1,6 +1,9 @@
 {
-  "name": "chatbot-app",
-  "version": "1.0.0",
-  "type": "module"
- 
+  "version": 2,
+  "builds": [
+    { "src": "api/**/*.js", "use": "@vercel/node" }
+  ],
+  "routes": [
+    { "src": "/api/(.*)", "dest": "/api/$1.js" }
+  ]
 }
