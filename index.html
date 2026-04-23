@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+body { font-family: Arial; background: #f0f0f0; }
+
+.chat {
+  width: 350px;
+  margin: 50px auto;
+  background: white;
+  height: 500px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+}
+
+.messages {
+  flex: 1;
+  padding: 10px;
+  overflow-y: auto;
+}
+
+.msg {
+  margin: 5px;
+  padding: 8px;
+  border-radius: 8px;
+  max-width: 70%;
+}
+
+.user {
+  background: #007bff;
+  color: white;
+  margin-left: auto;
+}
+
+.bot {
+  background: #ddd;
+}
+
+.input {
+  display: flex;
+}
+
+input {
+  flex: 1;
+  padding: 10px;
+  border: none;
+}
+
+button {
+  padding: 10px;
+}
+
+button {
+  margin: 5px;
+  padding: 8px 12px;
+  border: none;
+  background: #007bff;
+  color: white;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="chat">
+  <div class="messages" id="chat"></div>
+
+  <div class="input">
+    <input id="input" placeholder="Ketik..." />
+    <button onclick="send()">Kirim</button>
+  </div>
+</div>
+
+<script>
+
+window.onload = () => {
+  const chat = document.getElementById("chat");
+
+  // pesan awal
+  const msg = document.createElement("div");
+  msg.className = "msg bot";
+  msg.innerText = "Halo kak 😊 Ada yang bisa kami bantu?";
+  chat.appendChild(msg);
+
+  // 🔥 container tombol
+  const btnContainer = document.createElement("div");
+
+  btnContainer.innerHTML = `
+    <button onclick="quickReply('harga')">Harga</button>
+    <button onclick="quickReply('lokasi')">Lokasi</button>
+    <button onclick="quickReply('jam buka')">Jam buka</button>
+  `;
+
+  chat.appendChild(btnContainer);
+};
+
+async function send() {
+  const input = document.getElementById("input");
+  const chat = document.getElementById("chat");
+
+  const text = input.value;
+  if (!text) return;
+
+  function quickReply(text) {
+  document.getElementById("input").value = text;
+  send();
+const btnContainer = document.createElement("div");
+btnContainer.innerHTML = `
+  <button onclick="quickReply('harga')">Harga</button>
+  <button onclick="quickReply('lokasi')">Lokasi</button>
+`;
+chat.appendChild(btnContainer);
+
+}
+
+  // tampil user
+  const u = document.createElement("div");
+  u.className = "msg user";
+  u.innerText = text;
+  chat.appendChild(u);
+
+  input.value = "";
+
+  // loading
+  const loading = document.createElement("div");
+  loading.className = "msg bot";
+  loading.innerText = "mengetik...";
+  chat.appendChild(loading);
+
+  try {
+    const res = await fetch("http://localhost:3000/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ message: text })
+    });
+
+    const data = await res.json();
+
+    chat.removeChild(loading);
+
+    const b = document.createElement("div");
+    b.className = "msg bot";
+    b.innerText = data.reply;
+    chat.appendChild(b);
+
+  } catch {
+    loading.innerText = "error koneksi";
+  }
+
+  chat.scrollTop = chat.scrollHeight;
+}
+</script>
+
+</body>
+</html>
