@@ -1,45 +1,70 @@
 import http from "http";
 import dotenv from "dotenv";
+import OpenAI from "openai";
+
 dotenv.config();
 
-const apiKey = process.env.OPENAI_API_KEY;
+const client = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
 
-
-const server = http.createServer((req, res) => {
-  if (req.method === "POST" && req.url === "/chat") {
+const server = http.createServer(async (req, res) => {
+  if (req.method === "POST") {
     let body = "";
 
     req.on("data", chunk => {
       body += chunk.toString();
     });
 
-    req.on("end", () => {
+    req.on("end", async () => {
       const params = new URLSearchParams(body);
-      const msg = params.get("Body");
+      const msg = params.get("Body") || "";
 
       console.log("📩 WA MASUK:", msg);
 
-      if (text.includes("halo")) {
-         reply = "Terima kasih sudah menghubungi kami 🙏\n\n" + reply;
-      } else if (text.includes("harga")) {
-         reply = "Harga mulai Rp50.000 kak 💰 Mau lihat katalog?";
-      } else if (text.includes("beli")) {
-        reply = "Silakan kirim alamat ya kak 📦";
-      } else {
-        reply = "Maaf kak, bisa dijelaskan lagi?";
-      }
+      try {
+        const completion = await client.chat.completions.create({
+          model: "gpt-4o-mini",
+          messages: [
+            {
+              role: "system",
+              content: `
+Kamu adalah customer service profesional.
+Jawab dengan sopan, singkat, dan ramah.
+Gunakan emoji secukupnya.
+              `
+            },
+            {
+              role: "user",
+              content: msg
+            }
+          ]
+        });
 
-      res.writeHead(200, { "Content-Type": "text/xml" });
-      res.end(`
-        <Response>
-          <Message>${reply}</Message>
-        </Response>
-      `);
+        const reply = completion.choices[0].message.content;
+
+        res.writeHead(200, { "Content-Type": "text/xml" });
+        res.end(`
+          <Response>
+            <Message>${reply}</Message>
+          </Response>
+        `);
+
+      } catch (err) {
+        console.log(err);
+
+        res.writeHead(200, { "Content-Type": "text/xml" });
+        res.end(`
+          <Response>
+            <Message>Maaf, sistem sedang sibuk 😅</Message>
+          </Response>
+        `);
+      }
     });
 
   } else {
     res.writeHead(200);
-    res.end("SERVER HIDUP");
+    res.end("BOT AI AKTIF 🚀");
   }
 });
 
