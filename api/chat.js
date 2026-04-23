@@ -3,12 +3,7 @@ export default async function handler(req, res) {
     return res.status(200).send("Bot aktif 🚀");
   }
 
-  let message = "";
-
-  try {
-    // kalau dari curl / JSON
-    message = req.body?.message || "";
-  } catch (e) {}
+  const message = req.body?.message || "kosong";
 
   const reply = `Bot jawab: ${message}`;
 
