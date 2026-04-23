@@ -1,19 +1,16 @@
-export default function handler(req, res) {
-  res.status(200).json({ reply: "OK jalan" });
-}
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    return res.status(200).send("Bot aktif 🚀");
+  }
+
+  let message = "";
 
   try {
-    const { message } = req.body;
+    // kalau dari curl / JSON
+    message = req.body?.message || "";
+  } catch (e) {}
 
-    console.log("Pesan masuk:", message);
+  const reply = `Bot jawab: ${message}`;
 
-    // sementara test dulu tanpa OpenAI
-    let reply = "Bot jawab: " + message;
-
-    res.status(200).json({ reply });
-
-  } catch (error) {
-    console.error("ERROR:", error);
-    res.status(500).json({ error: "Terjadi error" });
-  }
+  return res.status(200).json({ reply });
 }
