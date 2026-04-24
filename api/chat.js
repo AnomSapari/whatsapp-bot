@@ -1,47 +1,52 @@
 import OpenAI from "openai";
 
-const client = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
-
 export default async function handler(req, res) {
-  let msg = "";
+  const client = new OpenAI({
+    apiKey: process.env.OPENAI_API_KEY,
+  });
 
   try {
-    msg = req.body?.Body || req.body?.message || "";
+    const msg = req.body?.Body || req.body?.message || "";
 
     console.log("📩 WA MASUK:", msg);
+    console.log("🔑 OPENAI:", process.env.OPENAI_API_KEY ? "ADA" : "KOSONG");
+
+    if (!msg) {
+      return res.status(200).send(`
+        <Response>
+          <Message>Pesan kosong 😅 coba kirim lagi ya</Message>
+        </Response>
+      `);
+    }
 
     let reply = "";
 
-    // 🔥 FALLBACK kalau OpenAI error
     try {
-      const completion = await client.chat.completions.create({
+      const result = await client.chat.completions.create({
         model: "gpt-4o-mini",
         messages: [
           {
             role: "system",
             content:
-              "Kamu adalah customer service WhatsApp profesional. Jawab singkat, sopan, pakai emoji sedikit 💙"
+              "Kamu adalah CS WhatsApp profesional, ramah, singkat, pakai emoji secukupnya 💙",
           },
           {
             role: "user",
-            content: msg
-          }
-        ]
+            content: msg,
+          },
+        ],
       });
 
-      reply = completion.choices[0].message.content;
+      reply = result.choices[0].message.content;
 
-    } catch (aiError) {
-      console.log("❌ AI ERROR:", aiError.message);
+    } catch (err) {
+      console.log("❌ OPENAI ERROR:", err.message);
 
-      // fallback jawaban kalau OpenAI gagal
-      reply = "Maaf, saya sedang gangguan koneksi 🤖💙 Coba lagi sebentar ya.";
+      reply = "Maaf kak, sistem sedang sibuk 🤖 coba lagi ya";
     }
 
     res.setHeader("Content-Type", "text/xml");
-    res.status(200).send(`
+    return res.status(200).send(`
       <Response>
         <Message>${reply}</Message>
       </Response>
@@ -51,9 +56,9 @@ export default async function handler(req, res) {
     console.log("❌ SYSTEM ERROR:", err.message);
 
     res.setHeader("Content-Type", "text/xml");
-    res.status(200).send(`
+    return res.status(200).send(`
       <Response>
-        <Message>Bot sedang sibuk 😅 coba lagi ya</Message>
+        <Message>Bot sedang gangguan 😅 coba lagi nanti</Message>
       </Response>
     `);
   }
