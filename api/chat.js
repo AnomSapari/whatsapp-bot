@@ -1,8 +1,7 @@
 import OpenAI from "openai";
 
+console.log("ENV CHECK:", process.env.OPENAI_API_KEY);
 const apiKey = process.env.OPENAI_API_KEY;
-
-console.log("ENV STATUS:", apiKey ? "ADA" : "KOSONG");
 
 const client = new OpenAI({
   apiKey: apiKey,
@@ -68,13 +67,16 @@ export default async function handler(req, res) {
       </Response>
     `);
 
-  } catch (err) {
-    console.log("ERROR:", err.message);
+  } 
 
-    return res.status(200).send(`
-      <Response>
-        <Message>Bot sedang sibuk 😅 coba lagi ya</Message>
-      </Response>
-    `);
-  }
+  catch (err) {
+  console.log("FULL ERROR:", err);
+
+  return res.status(200).send(`
+    <Response>
+      <Message>ERROR: ${err.message}</Message>
+    </Response>
+  `);
+}
+
 }
