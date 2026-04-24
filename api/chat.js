@@ -1,20 +1,49 @@
 import OpenAI from "openai";
 
-export default async function handler(req, res) {
-  const client = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-  });
+const apiKey = process.env.OPENAI_API_KEY;
 
+console.log("ENV STATUS:", apiKey ? "ADA" : "KOSONG");
+
+const client = new OpenAI({
+  apiKey: apiKey,
+});
+
+function getMessage(req) {
   try {
-    const msg = req.body?.Body || req.body?.message || "";
+    const body = req.body;
+
+    if (!body) return "";
+
+    if (typeof body === "string") {
+      const parsed = JSON.parse(body);
+      return parsed?.message || parsed?.Body || "";
+    }
+
+    return body?.message || body?.Body || "";
+  } catch (err) {
+    console.log("PARSE ERROR:", err.message);
+    return "";
+  }
+}
+
+export default async function handler(req, res) {
+  try {
+    const msg = getMessage(req);
 
     console.log("📩 WA:", msg);
-    console.log("ENV CHECK:", process.env.OPENAI_API_KEY ? "ADA" : "KOSONG");
+
+    if (!apiKey) {
+      return res.status(200).send(`
+        <Response>
+          <Message>Server belum siap (API KEY kosong) ⚠️</Message>
+        </Response>
+      `);
+    }
 
     if (!msg) {
       return res.status(200).send(`
         <Response>
-          <Message>Pesan kosong kak 😅</Message>
+          <Message>Pesan tidak terbaca kak 😅</Message>
         </Response>
       `);
     }
@@ -25,13 +54,13 @@ export default async function handler(req, res) {
         {
           role: "system",
           content:
-            "Kamu CS WhatsApp profesional, ramah, singkat, pakai emoji elegan 💙",
+            "Kamu CS WhatsApp profesional, ramah, singkat, dan pakai emoji elegan 💙",
         },
         { role: "user", content: msg },
       ],
     });
 
-    const reply = result.choices[0].message.content;
+    const reply = result.choices?.[0]?.message?.content || "Maaf kak 😅";
 
     return res.status(200).send(`
       <Response>
@@ -40,7 +69,7 @@ export default async function handler(req, res) {
     `);
 
   } catch (err) {
-    console.log("❌ OPENAI FULL ERROR:", err);
+    console.log("ERROR:", err.message);
 
     return res.status(200).send(`
       <Response>
