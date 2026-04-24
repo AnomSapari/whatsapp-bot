@@ -5,35 +5,40 @@ const client = new OpenAI({
 });
 
 export default async function handler(req, res) {
-  try {
-    // Twilio biasanya kirim form-data, bukan JSON
-    let msg = "";
+  let msg = "";
 
-    if (req.body) {
-      msg = req.body.Body || req.body.message || "";
-    }
+  try {
+    msg = req.body?.Body || req.body?.message || "";
 
     console.log("📩 WA MASUK:", msg);
 
-    if (!msg) {
-      throw new Error("Message kosong");
+    let reply = "";
+
+    // 🔥 FALLBACK kalau OpenAI error
+    try {
+      const completion = await client.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content:
+              "Kamu adalah customer service WhatsApp profesional. Jawab singkat, sopan, pakai emoji sedikit 💙"
+          },
+          {
+            role: "user",
+            content: msg
+          }
+        ]
+      });
+
+      reply = completion.choices[0].message.content;
+
+    } catch (aiError) {
+      console.log("❌ AI ERROR:", aiError.message);
+
+      // fallback jawaban kalau OpenAI gagal
+      reply = "Maaf, saya sedang gangguan koneksi 🤖💙 Coba lagi sebentar ya.";
     }
-
-    const completion = await client.chat.completions.create({
-      model: "gpt-4o-mini",
-      messages: [
-        {
-          role: "system",
-          content: "Kamu CS WhatsApp profesional, jawab singkat & sopan 💙"
-        },
-        {
-          role: "user",
-          content: msg
-        }
-      ]
-    });
-
-    const reply = completion.choices[0].message.content;
 
     res.setHeader("Content-Type", "text/xml");
     res.status(200).send(`
@@ -43,12 +48,12 @@ export default async function handler(req, res) {
     `);
 
   } catch (err) {
-    console.log("❌ ERROR:", err.message);
+    console.log("❌ SYSTEM ERROR:", err.message);
 
     res.setHeader("Content-Type", "text/xml");
     res.status(200).send(`
       <Response>
-        <Message>Maaf, sistem sedang gangguan koneksi 😅</Message>
+        <Message>Bot sedang sibuk 😅 coba lagi ya</Message>
       </Response>
     `);
   }
