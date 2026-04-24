@@ -9,6 +9,15 @@ export default async function handler(req, res) {
     const msg = req.body?.Body || req.body?.message || "";
 
     console.log("📩 WA:", msg);
+    console.log("ENV CHECK:", process.env.OPENAI_API_KEY ? "ADA" : "KOSONG");
+
+    if (!msg) {
+      return res.status(200).send(`
+        <Response>
+          <Message>Pesan kosong kak 😅</Message>
+        </Response>
+      `);
+    }
 
     const result = await client.chat.completions.create({
       model: "gpt-4o-mini",
@@ -24,7 +33,6 @@ export default async function handler(req, res) {
 
     const reply = result.choices[0].message.content;
 
-    res.setHeader("Content-Type", "text/xml");
     return res.status(200).send(`
       <Response>
         <Message>${reply}</Message>
@@ -32,11 +40,11 @@ export default async function handler(req, res) {
     `);
 
   } catch (err) {
-    console.log(err.message);
+    console.log("❌ OPENAI FULL ERROR:", err);
 
     return res.status(200).send(`
       <Response>
-        <Message>Bot sedang sibuk 🤖 coba lagi ya</Message>
+        <Message>Bot sedang sibuk 😅 coba lagi ya</Message>
       </Response>
     `);
   }
