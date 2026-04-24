@@ -8,42 +8,21 @@ export default async function handler(req, res) {
   try {
     const msg = req.body?.Body || req.body?.message || "";
 
-    console.log("📩 WA MASUK:", msg);
-    console.log("🔑 OPENAI:", process.env.OPENAI_API_KEY ? "ADA" : "KOSONG");
+    console.log("📩 WA:", msg);
 
-    if (!msg) {
-      return res.status(200).send(`
-        <Response>
-          <Message>Pesan kosong 😅 coba kirim lagi ya</Message>
-        </Response>
-      `);
-    }
+    const result = await client.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [
+        {
+          role: "system",
+          content:
+            "Kamu CS WhatsApp profesional, ramah, singkat, pakai emoji elegan 💙",
+        },
+        { role: "user", content: msg },
+      ],
+    });
 
-    let reply = "";
-
-    try {
-      const result = await client.chat.completions.create({
-        model: "gpt-4o-mini",
-        messages: [
-          {
-            role: "system",
-            content:
-              "Kamu adalah CS WhatsApp profesional, ramah, singkat, pakai emoji secukupnya 💙",
-          },
-          {
-            role: "user",
-            content: msg,
-          },
-        ],
-      });
-
-      reply = result.choices[0].message.content;
-
-    } catch (err) {
-      console.log("❌ OPENAI ERROR:", err.message);
-
-      reply = "Maaf kak, sistem sedang sibuk 🤖 coba lagi ya";
-    }
+    const reply = result.choices[0].message.content;
 
     res.setHeader("Content-Type", "text/xml");
     return res.status(200).send(`
@@ -53,12 +32,11 @@ export default async function handler(req, res) {
     `);
 
   } catch (err) {
-    console.log("❌ SYSTEM ERROR:", err.message);
+    console.log(err.message);
 
-    res.setHeader("Content-Type", "text/xml");
     return res.status(200).send(`
       <Response>
-        <Message>Bot sedang gangguan 😅 coba lagi nanti</Message>
+        <Message>Bot sedang sibuk 🤖 coba lagi ya</Message>
       </Response>
     `);
   }
